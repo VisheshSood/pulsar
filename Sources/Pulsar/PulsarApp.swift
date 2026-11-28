@@ -94,6 +94,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard let button = statusItem.button else { return }
         if popover.isShown { popover.performClose(nil); return }
         engine.panelVisible = true
+        engine.refreshHooks()
         if let v = popover.contentViewController?.view { popover.contentSize = v.fittingSize }
         // A background (menu-bar) app must come forward *before* showing a transient
         // popover, otherwise the popover closes the instant it appears.

@@ -36,9 +36,17 @@ enum AgentHooks {
         ("Notification", .alert), ("Stop", .done), ("SessionEnd", .off),
     ]
 
+    /// Parses settings.json rather than searching its text: JSON may legally escape "/" as
+    /// "\/", so a plain text search for "pulsar://" can miss hooks that are really there.
     static var connected: Bool {
-        guard let s = try? String(contentsOf: settingsURL, encoding: .utf8) else { return false }
-        return s.contains(marker)
+        guard let data = try? Data(contentsOf: settingsURL),
+              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let hooks = root["hooks"] as? [String: Any] else { return false }
+        return hooks.values.contains { groups in
+            ((groups as? [[String: Any]]) ?? []).contains { g in
+                ((g["hooks"] as? [[String: Any]]) ?? []).contains { ($0["command"] as? String)?.contains(marker) == true }
+            }
+        }
     }
 
     static func command(_ s: AgentState) -> String { "open -g '\(marker)?state=\(s.rawValue)'" }
@@ -69,7 +77,7 @@ enum AgentHooks {
             hooks[event] = groups.isEmpty ? nil : groups
         }
         root["hooks"] = hooks.isEmpty ? nil : hooks
-        let out = try JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys])
+        let out = try JSONSerialization.data(withJSONObject: root, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
         try out.write(to: settingsURL, options: .atomic)
     }
 }

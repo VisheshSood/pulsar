@@ -13,7 +13,6 @@ enum Theme {
 struct PanelView: View {
     @EnvironmentObject var engine: LightEngine
     @State private var loginOn = LoginItem.enabled
-    @State private var hooksOn = AgentHooks.connected
     @State private var hookError: String?
 
     var body: some View {
@@ -67,7 +66,7 @@ struct PanelView: View {
         case .morse: return engine.morsePlaying ? "Sending Morse…" : "Type a message, press play"
         case .agents:
             switch engine.agentState {
-            case .off: return hooksOn ? "Waiting for an agent" : "Connect Claude Code below"
+            case .off: return engine.hooksConnected ? "Waiting for an agent" : "Connect Claude Code below"
             case .idle: return "Agent idle"
             case .working: return "Agent working…"
             case .alert: return "Agent needs you"
@@ -195,16 +194,17 @@ struct PanelView: View {
                 Image(systemName: "terminal").frame(width: 18).foregroundStyle(Theme.cyan)
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Claude Code").font(.system(size: 12, weight: .semibold))
-                    Text(hooksOn ? "Connected" : "Adds hooks to Claude settings")
+                    Text(engine.hooksConnected ? "Connected" : "Adds hooks to Claude settings")
                         .font(.system(size: 10)).foregroundStyle(Theme.dim)
                 }
                 Spacer()
-                Button(hooksOn ? "Disconnect" : "Connect") {
-                    do { hooksOn ? try AgentHooks.disconnect() : try AgentHooks.connect(); hookError = nil }
+                Button(engine.hooksConnected ? "Disconnect" : "Connect") {
+                    let wasOn = AgentHooks.connected       // act on the file's real state, not a stale view
+                    do { wasOn ? try AgentHooks.disconnect() : try AgentHooks.connect(); hookError = nil }
                     catch { hookError = error.localizedDescription }
-                    hooksOn = AgentHooks.connected
+                    engine.refreshHooks()
                 }
-                .buttonStyle(.borderedProminent).tint(hooksOn ? .gray : Theme.violet).controlSize(.small)
+                .buttonStyle(.borderedProminent).tint(engine.hooksConnected ? .gray : Theme.violet).controlSize(.small)
             }
             if let e = hookError { Text(e).font(.system(size: 10)).foregroundStyle(.red) }
             Text("Scripts: open -g 'pulsar://agent?state=working'")

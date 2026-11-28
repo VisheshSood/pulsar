@@ -85,6 +85,13 @@ final class LightEngine: ObservableObject {
     @Published private(set) var charging = false
     @Published private(set) var agentState: AgentState = .off
     @Published private(set) var bpm: Int?
+    @Published private(set) var hooksConnected = AgentHooks.connected
+
+    /// Re-reads whether our agent hooks are in settings.json (call when the panel opens).
+    func refreshHooks() {
+        let now = AgentHooks.connected
+        if now != hooksConnected { hooksConnected = now }
+    }
 
     let logo = LogoLight()
     let hasLogo = LogoLight.hardwarePresent
